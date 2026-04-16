@@ -30,7 +30,7 @@ Use these fields inside `popup_menu`:
 | --- | --- | --- | --- |
 | `type` | string | Yes | Popup type. Supported values: `toggle-list`, `light-brightness`, `light-rgb`. |
 | `title` | string | No | Optional popup title shown in the header. |
-| `theme` | string | No | `auto`, `light`, `dark`, `floating`, or `transparent`. Default is `auto`. |
+| `theme` | string | No | `auto`, `light`, `dark`, or `transparent`. Default is `auto`. |
 | `position` | string | No | `bottom-center`, `bottom-left`, `bottom-right`, `top-center`, `top-left`, or `top-right`. Default is `bottom-center`. |
 | `width` | number or string | No | Custom popup width. Use a number like `220`, a pixel string like `240px`, or `auto`. If omitted, the popup defaults to `auto` width. |
 | `entity` | string | For `light-brightness` and `light-rgb` | Entity ID used by light popup types. The RGB popup uses the Home Assistant circular color wheel plus a brightness slider. |

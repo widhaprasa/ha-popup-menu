@@ -80,6 +80,86 @@ export function rgbArrayToHex(rgb) {
     .join('')}`;
 }
 
+export function brightnessGradientFromRgb(rgb) {
+  const safeRgb = Array.isArray(rgb) && rgb.length >= 3
+    ? rgb.slice(0, 3).map((value) => clamp(Number(value || 0), 0, 255))
+    : [255, 255, 255];
+  const stops = Array.from({ length: 11 }, (_, index) => index * 10);
+
+  return stops
+    .map((stop) => {
+      const factor = stop / 100;
+      const color = safeRgb.map((value) => Math.round(value * factor));
+      return `${rgbArrayToHex(color)} ${stop}%`;
+    })
+    .join(', ');
+}
+
+export function rgbArrayToHsv(rgb) {
+  if (!Array.isArray(rgb) || rgb.length < 3) {
+    return [0, 0, 255];
+  }
+
+  const [red, green, blue] = rgb.slice(0, 3).map((value) => clamp(Number(value || 0), 0, 255) / 255);
+  const value = Math.max(red, green, blue);
+  const chroma = value - Math.min(red, green, blue);
+
+  if (!value) {
+    return [0, 0, 0];
+  }
+
+  const hueBase = chroma
+    ? (value === red
+      ? (green - blue) / chroma
+      : value === green
+        ? 2 + (blue - red) / chroma
+        : 4 + (red - green) / chroma)
+    : 0;
+  const hue = Math.round(60 * (hueBase < 0 ? hueBase + 6 : hueBase));
+  const saturation = chroma / value;
+
+  return [hue, saturation, Math.round(value * 255)];
+}
+
+export function hsvToRgb(hsv) {
+  if (!Array.isArray(hsv) || hsv.length < 3) {
+    return [255, 255, 255];
+  }
+
+  const hue = ((Number(hsv[0] || 0) % 360) + 360) % 360;
+  const saturation = clamp(Number(hsv[1] || 0), 0, 1);
+  const value = clamp(Number(hsv[2] || 0), 0, 255) / 255;
+  const chroma = value * saturation;
+  const hueSection = hue / 60;
+  const secondary = chroma * (1 - Math.abs((hueSection % 2) - 1));
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+
+  if (hueSection >= 0 && hueSection < 1) {
+    red = chroma;
+    green = secondary;
+  } else if (hueSection < 2) {
+    red = secondary;
+    green = chroma;
+  } else if (hueSection < 3) {
+    green = chroma;
+    blue = secondary;
+  } else if (hueSection < 4) {
+    green = secondary;
+    blue = chroma;
+  } else if (hueSection < 5) {
+    red = secondary;
+    blue = chroma;
+  } else {
+    red = chroma;
+    blue = secondary;
+  }
+
+  const match = value - chroma;
+  return [red, green, blue].map((channel) => Math.round((channel + match) * 255));
+}
+
 export function rgbArrayToHs(rgb) {
   if (!Array.isArray(rgb) || rgb.length < 3) {
     return [0, 0];
@@ -106,6 +186,44 @@ export function rgbArrayToHs(rgb) {
   return [hue, saturation];
 }
 
+export function hsColorToRgb(hsColor) {
+  if (!Array.isArray(hsColor) || hsColor.length < 2) {
+    return [255, 255, 255];
+  }
+
+  const hue = ((Number(hsColor[0] || 0) % 360) + 360) % 360;
+  const saturation = clamp(Number(hsColor[1] || 0), 0, 1);
+  const chroma = saturation;
+  const hueSection = hue / 60;
+  const secondary = chroma * (1 - Math.abs((hueSection % 2) - 1));
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+
+  if (hueSection >= 0 && hueSection < 1) {
+    red = chroma;
+    green = secondary;
+  } else if (hueSection < 2) {
+    red = secondary;
+    green = chroma;
+  } else if (hueSection < 3) {
+    green = chroma;
+    blue = secondary;
+  } else if (hueSection < 4) {
+    green = secondary;
+    blue = chroma;
+  } else if (hueSection < 5) {
+    red = secondary;
+    blue = chroma;
+  } else {
+    red = chroma;
+    blue = secondary;
+  }
+
+  const match = 1 - chroma;
+  return [red, green, blue].map((value) => Math.round((value + match) * 255));
+}
+
 export function stateHsColor(stateObj) {
   if (!stateObj || !stateObj.attributes) {
     return [0, 0];
@@ -123,6 +241,25 @@ export function stateHsColor(stateObj) {
   }
 
   return [0, 0];
+}
+
+export function stateRgbColor(stateObj) {
+  if (!stateObj || !stateObj.attributes) {
+    return [255, 255, 255];
+  }
+
+  if (Array.isArray(stateObj.attributes.rgb_color) && stateObj.attributes.rgb_color.length >= 3) {
+    return stateObj.attributes.rgb_color.slice(0, 3).map((value) => clamp(Number(value || 0), 0, 255));
+  }
+
+  if (Array.isArray(stateObj.attributes.hs_color) && stateObj.attributes.hs_color.length >= 2) {
+    return hsColorToRgb([
+      Number(stateObj.attributes.hs_color[0] || 0),
+      clamp(Number(stateObj.attributes.hs_color[1] || 0) / 100, 0, 1),
+    ]);
+  }
+
+  return [255, 255, 255];
 }
 
 export async function callService(hass, service, serviceData = {}) {

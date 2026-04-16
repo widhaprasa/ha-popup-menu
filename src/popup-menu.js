@@ -3,9 +3,15 @@ import {
   brightnessPercentToValue,
   brightnessValueToPercent,
   callService,
+  brightnessGradientFromRgb,
   clamp,
   fireEvent,
+  hsColorToRgb,
+  hsvToRgb,
+  rgbArrayToHex,
+  rgbArrayToHsv,
   stateHsColor,
+  stateRgbColor,
   toggleEntity,
 } from './helpers.js';
 import { renderToggleListPopup } from './types/toggle-list.js';
@@ -51,7 +57,6 @@ class PopupMenu extends LitElement {
       inset: 0;
       z-index: 999;
       pointer-events: none;
-      --popup-width: 220px;
       --popup-radius: 16px;
       --popup-padding: 8px;
       --popup-gap: 3px;
@@ -65,7 +70,6 @@ class PopupMenu extends LitElement {
       --popup-row-active-bg: rgba(var(--rgb-primary-text-color), 0.055);
       --popup-row-border: transparent;
       --popup-track: rgba(var(--rgb-primary-text-color), 0.14);
-      --popup-thumb: #ffffff;
       font-family: inherit;
     }
 
@@ -146,19 +150,6 @@ class PopupMenu extends LitElement {
       --popup-track: rgba(255, 255, 255, 0.16);
     }
 
-    .panel.theme-floating {
-      --popup-bg: transparent;
-      --popup-border: transparent;
-      --popup-text: rgb(255, 255, 255);
-      --popup-muted: rgba(255, 255, 255, 0.78);
-      --popup-accent: rgb(125, 211, 252);
-      --popup-shadow: none;
-      --popup-row-bg: transparent;
-      --popup-row-active-bg: transparent;
-      --popup-row-border: transparent;
-      --popup-track: rgba(255, 255, 255, 0.18);
-    }
-
     .panel.theme-transparent {
       --popup-bg: transparent;
       --popup-border: transparent;
@@ -172,8 +163,6 @@ class PopupMenu extends LitElement {
       --popup-track: rgba(255, 255, 255, 0.18);
     }
 
-    .panel.theme-floating::before,
-    .panel.theme-floating::after,
     .panel.theme-transparent::before,
     .panel.theme-transparent::after {
       display: none;
@@ -254,18 +243,12 @@ class PopupMenu extends LitElement {
       background: var(--popup-row-active-bg);
     }
 
-    .panel.theme-floating .row,
-    .panel.theme-floating .control {
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
-    }
-
     .panel.theme-transparent .row,
     .panel.theme-transparent .control {
       box-shadow: none;
     }
 
     .control.compact-light {
-      gap: 3px;
       padding: 8px 9px;
     }
 
@@ -279,8 +262,7 @@ class PopupMenu extends LitElement {
       min-width: 0;
     }
 
-    .row-label,
-    .control-label {
+    .row-label {
       overflow: hidden;
       font-size: 0.95rem;
       font-weight: 600;
@@ -320,6 +302,7 @@ class PopupMenu extends LitElement {
 
     .brightness-slider {
       inline-size: 100%;
+      min-inline-size: 180px;
       --control-slider-color: var(--popup-accent);
       --control-slider-background: var(--popup-accent);
       --control-slider-background-opacity: 0.18;
@@ -328,7 +311,8 @@ class PopupMenu extends LitElement {
       --control-slider-tooltip-font-size: 0.75rem;
     }
 
-    .control.color-control {
+    .control.color-control,
+    .control.brigthness-control {
       gap: 8px;
     }
 
@@ -391,7 +375,6 @@ class PopupMenu extends LitElement {
     this._lightUpdateTimer = null;
     this._onKeyDown = this._handleKeyDown.bind(this);
     this.close = this.close.bind(this);
-    this.handleBrightnessInput = this.handleBrightnessInput.bind(this);
     this.handleBrightnessSliderMove = this.handleBrightnessSliderMove.bind(this);
     this.handleBrightnessSliderChange = this.handleBrightnessSliderChange.bind(this);
     this.handleHsColorChange = this.handleHsColorChange.bind(this);
@@ -483,7 +466,7 @@ class PopupMenu extends LitElement {
 
   getPopupTheme() {
     const theme = this.config && this.config.theme;
-    if (theme === 'light' || theme === 'dark' || theme === 'floating' || theme === 'transparent') {
+    if (theme === 'light' || theme === 'dark' || theme === 'transparent') {
       return theme;
     }
 
@@ -572,6 +555,64 @@ class PopupMenu extends LitElement {
     return stateHsColor(stateObj);
   }
 
+  getRgbBrightnessSliderStyle(stateObj) {
+    const sliderRgb = this._hsColorDraft ? hsColorToRgb(this._hsColorDraft) : stateRgbColor(stateObj);
+    const sliderColor = rgbArrayToHex(sliderRgb);
+    const gradient = brightnessGradientFromRgb(sliderRgb);
+    return `--control-slider-color: ${sliderColor}; --control-slider-background: ${sliderColor}; --gradient: ${gradient};`;
+  }
+
+  getRgbToggleStyle(stateObj) {
+    const toggleColor = rgbArrayToHex(hsColorToRgb(this.getCurrentHsColor(stateObj)));
+    return `--control-switch-on-color: ${toggleColor};`;
+  }
+
+  getBrightnessOnlySliderStyle() {
+    return '--control-slider-color: var(--state-light-on-color, var(--state-light-active-color, var(--state-active-color))); --control-slider-background: var(--state-light-on-color, var(--state-light-active-color, var(--state-active-color)));';
+  }
+
+  getHaBrightnessToggleStyle(stateObj) {
+    const rgbColor = stateObj && stateObj.attributes ? stateObj.attributes.rgb_color : null;
+
+    if (Array.isArray(rgbColor) && rgbColor.length >= 3) {
+      const hsvColor = rgbArrayToHsv(rgbColor);
+
+      if (hsvColor[1] < 0.4) {
+        if (hsvColor[1] < 0.1) {
+          hsvColor[2] = 225;
+        } else {
+          hsvColor[1] = 0.4;
+        }
+      }
+
+      const color = rgbArrayToHex(hsvToRgb(hsvColor));
+      return `--control-switch-on-color: ${color};`;
+    }
+
+    return '--control-switch-on-color: var(--state-light-on-color, var(--state-light-active-color, var(--state-active-color)));';
+  }
+
+  getHaBrightnessSliderStyle(stateObj) {
+    const rgbColor = stateObj && stateObj.attributes ? stateObj.attributes.rgb_color : null;
+
+    if (Array.isArray(rgbColor) && rgbColor.length >= 3) {
+      const hsvColor = rgbArrayToHsv(rgbColor);
+
+      if (hsvColor[1] < 0.4) {
+        if (hsvColor[1] < 0.1) {
+          hsvColor[2] = 225;
+        } else {
+          hsvColor[1] = 0.4;
+        }
+      }
+
+      const color = rgbArrayToHex(hsvToRgb(hsvColor));
+      return `--control-slider-color: ${color}; --control-slider-background: ${color};`;
+    }
+
+    return this.getBrightnessOnlySliderStyle();
+  }
+
   handleToggleChange(event, rowConfig) {
     event.stopPropagation();
     toggleEntity(this.hass, rowConfig.entity, rowConfig);
@@ -584,14 +625,6 @@ class PopupMenu extends LitElement {
     }
 
     toggleEntity(this.hass, this.config.entity);
-  }
-
-  handleBrightnessInput(event) {
-    event.stopPropagation();
-    const brightnessPercent = clamp(Number(event.target.value || 0), 1, 100);
-    this._brightnessDraft = brightnessPercent;
-    this.requestUpdate();
-    this._scheduleLightUpdate({ brightness: brightnessPercentToValue(brightnessPercent) });
   }
 
   handleBrightnessSliderMove(event) {

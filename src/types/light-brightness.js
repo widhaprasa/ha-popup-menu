@@ -11,12 +11,13 @@ export function renderLightBrightnessPopup(host) {
 
   return html`
     <div class="controls">
-      <div class="control compact-light active">
+      <div class="control compact-light active brigthness-control">
         <div class="slider-row">
           <div class="slider-value">${brightness}%</div>
         </div>
         <ha-control-slider
           class="brightness-slider"
+          style=${host.getHaBrightnessSliderStyle(stateObj)}
           touch-action="none"
           show-handle
           mode="start"
@@ -29,6 +30,7 @@ export function renderLightBrightnessPopup(host) {
         ></ha-control-slider>
         <ha-control-switch
           class="row-switch"
+          style=${host.getHaBrightnessToggleStyle(stateObj)}
           touch-action="none"
           .checked=${stateObj.state === 'on'}
           .label=${host.config.title || host.config.entity}

@@ -18,6 +18,7 @@ export function renderLightRgbPopup(host) {
         </div>
         <ha-control-slider
           class="brightness-slider"
+          style=${host.getRgbBrightnessSliderStyle(stateObj)}
           touch-action="none"
           show-handle
           mode="start"
@@ -36,6 +37,7 @@ export function renderLightRgbPopup(host) {
         ></ha-hs-color-picker>
         <ha-control-switch
           class="row-switch"
+          style=${host.getRgbToggleStyle(stateObj)}
           touch-action="none"
           .checked=${stateObj.state === 'on'}
           .label=${host.config.title || host.config.entity}
