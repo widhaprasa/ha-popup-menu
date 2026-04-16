@@ -1,0 +1,26 @@
+{
+  "name": "ha-popup-menu",
+  "private": false,
+  "version": "0.0.1",
+  "description": "HA Popup Menu for Home Assistant Lovelace",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/widhaprasa/ha-popup-menu.git"
+  },
+  "homepage": "https://github.com/widhaprasa/ha-popup-menu#readme",
+  "bugs": {
+    "url": "https://github.com/widhaprasa/ha-popup-menu/issues"
+  },
+  "scripts": {
+    "build": "webpack",
+    "watch": "webpack --watch --mode=development"
+  },
+  "dependencies": {
+    "lit": "^2.1.2"
+  },
+  "devDependencies": {
+    "webpack": "^4.42.0",
+    "webpack-cli": "^3.3.11"
+  }
+}
